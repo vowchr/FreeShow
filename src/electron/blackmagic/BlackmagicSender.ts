@@ -43,6 +43,9 @@ interface PlaybackData {
     onCard?: { time: number; buf: Buffer }[]
 }
 
+// pixel format used for keying; DeckLink drivers accept it on keying-capable devices (with the keyer enabled)
+export const KEYING_PIXEL_FORMAT = "8-bit BGRA"
+
 /**
  * DeckLink keyer options. Unset fields keep the previous behaviour.
  * - external: true = fill and key on two connectors (e.g. SDI 3 & 4), false = card mixes over its own input.
@@ -244,6 +247,14 @@ export class BlackmagicSender {
         // Always use at least 2 audio channels to ensure proper audio support
         const actualAudioChannels = Math.max(2, audioChannels || 2)
 
+        // The keyer needs a pixel format with alpha, which the settings no longer ask for when Alpha key is on.
+        // Outputs saved before may still have a YUV format here.
+        const requestedPixelFormat = pixelFormat
+        if (enableKeying && !BlackmagicManager.isAlphaSupported(pixelFormat)) {
+            pixelFormat = KEYING_PIXEL_FORMAT
+            console.log(`[BMD] ${outputId}: Alpha key needs a pixel format with alpha, using ${pixelFormat} instead of ${requestedPixelFormat}`)
+        }
+
         let attempts = 0
         const maxAttempts = 3
 
@@ -290,9 +301,6 @@ export class BlackmagicSender {
                                 for (const otherId of pausedOthers) BlackmagicSender.isPaused[otherId] = true
 
                                 const actualEnableKeying = enableKeying ? BlackmagicManager.isAlphaSupported(pixelFormat) : false
-                                if (enableKeying && !actualEnableKeying) {
-                                    console.warn(`[BMD] ${outputId}: Alpha key is on, but pixel format "${pixelFormat}" has no alpha channel. Keying is disabled; choose 8-bit BGRA or 8-bit ARGB to output a key signal.`)
-                                }
 
                                 const playbackOptions: any = {
                                     deviceIndex,
@@ -394,6 +402,8 @@ export class BlackmagicSender {
                 if (enableKeying && (errorMessage.toLowerCase().includes("keying") || errorMessage.toLowerCase().includes("keyer"))) {
                     console.warn(`Blackmagic initialization failed due to keying issues. Retrying with keying disabled. Error: ${errorMessage}`)
                     enableKeying = false
+                    // without the keyer the card may not accept the alpha format, so go back to the one that was set
+                    pixelFormat = requestedPixelFormat
                     attempts-- // Don't count this as a full attempt
                 }
 

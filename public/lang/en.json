@@ -1464,7 +1464,6 @@
         "alpha_type": "Alpha type",
         "alpha_type_straight": "Straight",
         "alpha_type_premultiplied": "Premultiplied",
-        "alpha_key_pixel_format_notice": "This pixel format has no alpha channel, so no key signal is sent. Choose 8-bit BGRA or 8-bit ARGB.",
         "transparent": "Transparent",
         "invisible_window": "Invisible window",
         "video_extensions": "Video extensions",

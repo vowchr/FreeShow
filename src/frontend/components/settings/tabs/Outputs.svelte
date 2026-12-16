@@ -365,10 +365,10 @@
     $: alphaSupported = !!(currentBlackmagicDevice?.data?.supportsInternalKeying || currentBlackmagicDevice?.data?.supportsExternalKeying)
 
     // The DeckLink keyer needs a pixel format with alpha. Drivers only report these formats when asked with keying enabled,
-    // so the regular list for a display mode often has YUV only.
-    const KEYING_PIXEL_FORMATS = ["8-bit BGRA", "8-bit ARGB"]
+    // so the regular list for a display mode often has YUV only. With Alpha key on, the format is set here and not shown.
+    const KEYING_PIXEL_FORMAT = "8-bit BGRA"
     function getPixelFormats(videoModes: string[] = [], alphaKey: boolean): string[] {
-        return alphaKey ? KEYING_PIXEL_FORMATS : videoModes
+        return alphaKey ? [KEYING_PIXEL_FORMAT] : videoModes
     }
     function updatePixelFormatsForKeying(data: any) {
         const modeData = (data.displayModes || []).find((a) => a.name === data.displayMode)
@@ -379,9 +379,6 @@
         if (!formats.includes(data.pixelFormat)) data.pixelFormat = formats[0]
         updateOutput("blackmagicData", data)
     }
-
-    // also covers outputs saved before these formats were offered
-    $: pixelFormatOptions = (currentOutput?.blackmagicData?.alphaKey ? KEYING_PIXEL_FORMATS : (currentOutput?.blackmagicData?.pixelFormats || []).map((a) => a.name)).map((name) => ({ label: name, value: name }))
 
     const keyTypes = [
         { value: "external", label: translateText("settings.key_type_external") },
@@ -447,10 +444,12 @@
     {#if currentOutput?.blackmagicData?.deviceId}
         <InputRow>
             <MaterialDropdown label="settings.display_mode" value={currentOutput.blackmagicData?.displayMode} options={currentOutput.blackmagicData?.displayModes?.map((mode) => ({ label: mode.name, value: mode.name })) || []} on:change={(e) => updateBlackmagicData(e.detail, "displayMode")} />
-            <MaterialDropdown label="settings.pixel_format" value={currentOutput.blackmagicData?.pixelFormat} options={pixelFormatOptions} on:change={(e) => updateBlackmagicData(e.detail, "pixelFormat")} />
+            {#if !currentOutput.blackmagicData?.alphaKey}
+                <MaterialDropdown label="settings.pixel_format" value={currentOutput.blackmagicData?.pixelFormat} options={currentOutput.blackmagicData?.pixelFormats?.map((format) => ({ label: format.name, value: format.name })) || []} on:change={(e) => updateBlackmagicData(e.detail, "pixelFormat")} />
+            {/if}
         </InputRow>
 
-        {#if currentOutput.blackmagicData?.pixelFormat?.includes("YUV")}
+        {#if currentOutput.blackmagicData?.pixelFormat?.includes("YUV") && !currentOutput.blackmagicData?.alphaKey}
             <MaterialToggleSwitch label="SDR" title="SDR Encoding (Rec. 709)" checked={currentOutput.blackmagicData?.sdr !== false} defaultValue={true} on:change={(e) => updateBlackmagicData(e.detail, "sdr")} />
         {/if}
 
@@ -466,10 +465,6 @@
                     {/if}
                     <MaterialDropdown label="settings.alpha_type" value={currentOutput.blackmagicData?.alphaType || "straight"} defaultValue="straight" options={alphaTypes} on:change={(e) => updateBlackmagicData(e.detail, "alphaType")} />
                 </InputRow>
-
-                {#if !KEYING_PIXEL_FORMATS.includes(currentOutput.blackmagicData?.pixelFormat)}
-                    <p class="notice">{translateText("settings.alpha_key_pixel_format_notice")}</p>
-                {/if}
             {/if}
         {/if}
     {/if}
@@ -612,12 +607,6 @@
 {/if}
 
 <style>
-    .notice {
-        padding: 0 10px 10px;
-        font-size: 0.8em;
-        opacity: 0.8;
-    }
-
     .hint {
         padding: 0 10px 10px;
         font-size: 0.8em;
