@@ -108,7 +108,9 @@ export async function initializeSender(data: Output, window: BrowserWindow, id: 
         return
     }
 
-    if (data.blackmagic) await BlackmagicSender.initialize(id, deviceIndex, bmdData.displayMode, bmdData.pixelFormat, bmdData.alphaKey, 2, bmdData.sdr !== false ? "rec709" : "passthrough")
+    // keyType / alphaType unset: previous behaviour (external if supported, straight alpha)
+    const keyOptions = { external: bmdData.keyType ? bmdData.keyType !== "internal" : undefined, premultiplied: bmdData.alphaType === "premultiplied" }
+    if (data.blackmagic) await BlackmagicSender.initialize(id, deviceIndex, bmdData.displayMode, bmdData.pixelFormat, bmdData.alphaKey, 2, bmdData.sdr !== false ? "rec709" : "passthrough", keyOptions)
     else BlackmagicSender.stop(id)
 
     // get & set custom frame rate
