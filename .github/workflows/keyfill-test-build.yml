@@ -1,0 +1,25 @@
+# Temporary: builds an unsigned Windows installer of the key/fill test branch for hardware tests.
+# Not meant for upstream.
+name: Key/Fill test build (Windows)
+on:
+    push:
+        branches: [claude/project-thread-akbm59]
+    workflow_dispatch:
+
+jobs:
+    windows:
+        runs-on: windows-2022
+        steps:
+            - uses: actions/checkout@v5
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: 22
+            - name: Install dependencies
+              run: npm ci
+            - name: Build unsigned installer
+              run: npm run release:local
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: FreeShow-keyfill-windows
+                  path: dist/*.exe
+                  retention-days: 30
