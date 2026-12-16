@@ -286,8 +286,13 @@
                 let displayModes = device.data?.displayModes || []
                 updateBlackmagicData(displayModes, "displayModes")
                 if (displayModes.length) {
-                    // try setting to "preferred" modes, or set to first available
-                    updateBlackmagicData(displayModes.find((a) => a.name === "1080i59.94" || a.name === "1080p29.97")?.name || displayModes[0]?.name, "displayMode")
+                    // prefer a mode other Blackmagic outputs already use (ports of one card usually run at the same rate),
+                    // then "preferred" modes, or set to first available
+                    const usedModes = Object.entries($outputs)
+                        .filter(([outputId, o]: any) => outputId !== id && o.blackmagic && o.blackmagicData?.displayMode)
+                        .map(([_id, o]: any) => o.blackmagicData.displayMode)
+                    const preferredMode = displayModes.find((a) => usedModes.includes(a.name)) || displayModes.find((a) => a.name === "1080i59.94" || a.name === "1080p29.97") || displayModes[0]
+                    updateBlackmagicData(preferredMode?.name, "displayMode")
                 }
             } else if (key === "displayMode") {
                 let device = blackmagicDevices.find((a) => a.id === currentOutput?.blackmagicData?.deviceId)
@@ -375,6 +380,9 @@
         updateOutput("blackmagicData", data)
     }
 
+    // also covers outputs saved before these formats were offered
+    $: pixelFormatOptions = (currentOutput?.blackmagicData?.alphaKey ? KEYING_PIXEL_FORMATS : (currentOutput?.blackmagicData?.pixelFormats || []).map((a) => a.name)).map((name) => ({ label: name, value: name }))
+
     const keyTypes = [
         { value: "external", label: translateText("settings.key_type_external") },
         { value: "internal", label: translateText("settings.key_type_internal") }
@@ -439,7 +447,7 @@
     {#if currentOutput?.blackmagicData?.deviceId}
         <InputRow>
             <MaterialDropdown label="settings.display_mode" value={currentOutput.blackmagicData?.displayMode} options={currentOutput.blackmagicData?.displayModes?.map((mode) => ({ label: mode.name, value: mode.name })) || []} on:change={(e) => updateBlackmagicData(e.detail, "displayMode")} />
-            <MaterialDropdown label="settings.pixel_format" value={currentOutput.blackmagicData?.pixelFormat} options={currentOutput.blackmagicData?.pixelFormats?.map((format) => ({ label: format.name, value: format.name })) || []} on:change={(e) => updateBlackmagicData(e.detail, "pixelFormat")} />
+            <MaterialDropdown label="settings.pixel_format" value={currentOutput.blackmagicData?.pixelFormat} options={pixelFormatOptions} on:change={(e) => updateBlackmagicData(e.detail, "pixelFormat")} />
         </InputRow>
 
         {#if currentOutput.blackmagicData?.pixelFormat?.includes("YUV")}
