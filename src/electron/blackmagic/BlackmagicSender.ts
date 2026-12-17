@@ -253,6 +253,8 @@ export class BlackmagicSender {
         if (enableKeying && !BlackmagicManager.isAlphaSupported(pixelFormat)) {
             pixelFormat = KEYING_PIXEL_FORMAT
             console.log(`[BMD] ${outputId}: Alpha key needs a pixel format with alpha, using ${pixelFormat} instead of ${requestedPixelFormat}`)
+        } else if (!enableKeying) {
+            pixelFormat = BlackmagicSender.formatWithoutKeying(outputId, deviceIndex, displayModeName, pixelFormat)
         }
 
         let attempts = 0
@@ -403,7 +405,7 @@ export class BlackmagicSender {
                     console.warn(`Blackmagic initialization failed due to keying issues. Retrying with keying disabled. Error: ${errorMessage}`)
                     enableKeying = false
                     // without the keyer the card may not accept the alpha format, so go back to the one that was set
-                    pixelFormat = requestedPixelFormat
+                    pixelFormat = BlackmagicSender.formatWithoutKeying(outputId, deviceIndex, displayModeName, requestedPixelFormat)
                     attempts-- // Don't count this as a full attempt
                 }
 
@@ -1227,6 +1229,19 @@ export class BlackmagicSender {
         }
 
         return frame
+    }
+
+    /**
+     * Without the keyer, cards often refuse the alpha formats used for keying (they are not in the driver's list then).
+     * An alpha format left over from keying (e.g. Alpha key was just turned off) is replaced by the first listed format.
+     */
+    static formatWithoutKeying(outputId: string, deviceIndex: number, displayModeName: string, pixelFormat: string): string {
+        if (!BlackmagicManager.isAlphaSupported(pixelFormat)) return pixelFormat
+        const device: any = BlackmagicManager.getDevices()[deviceIndex]
+        const formats: string[] | undefined = device?.outputDisplayModes?.find((m: any) => m?.name === displayModeName)?.videoModes
+        if (!formats?.length || formats.includes(pixelFormat)) return pixelFormat
+        console.log(`[BMD] ${outputId}: ${pixelFormat} is not available without Alpha key, using ${formats[0]}`)
+        return formats[0]
     }
 
     /** External keying when wanted and supported, otherwise the mode the device does support. */

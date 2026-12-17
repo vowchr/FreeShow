@@ -318,8 +318,9 @@
                 })
             } else if (key === "pixelFormat" || key === "alphaKey" || key === "sdr" || key === "keyType" || key === "alphaType") {
                 if (key === "alphaKey") {
-                    updateOutput("transparent", value)
+                    // pixel format first: changing "transparent" recreates the output with the stored settings
                     updatePixelFormatsForKeying(newData)
+                    updateOutput("transparent", value)
                 }
                 setTimeout(() => {
                     if (newData.displayMode && newData.pixelFormat) send(OUTPUT, ["SET_VALUE"], { id: currentOutput?.id, key: "blackmagic", value: currentOutput })
