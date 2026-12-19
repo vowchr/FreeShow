@@ -44,11 +44,11 @@ interface PlaybackData {
 }
 
 // pixel format used for keying; DeckLink drivers accept it on keying-capable devices (with the keyer enabled)
-export const KEYING_PIXEL_FORMAT = "8-bit BGRA"
+const KEYING_PIXEL_FORMAT = "8-bit BGRA"
 
 /**
  * DeckLink keyer options. Unset fields keep the previous behaviour.
- * - external: true = fill and key on two connectors (e.g. SDI 3 & 4), false = card mixes over its own input.
+ * - external: true = fill and key on two connectors, false = the card mixes over its own input.
  *   Default: external when the device supports it.
  * - premultiplied: true = send the fill premultiplied by alpha (as rendered by Chromium),
  *   false = un-premultiply first (straight alpha). Default: false.
@@ -177,12 +177,15 @@ export class BlackmagicSender {
         // Check if initialization is already in progress for this device. Wait for it, then apply these settings
         // if they differ (e.g. the pixel format was changed while the previous change was still initializing).
         const settingsKey = JSON.stringify([deviceIndex, displayModeName, pixelFormat, enableKeying, audioChannels, colorSpace, keyOptions.external, !!keyOptions.premultiplied])
-        while (this.initializationInProgress[outputId]) {
+        let running = this.initializationInProgress[outputId]
+        while (running) {
             console.log(`Initialization already in progress for ${outputId}, waiting for completion...`)
-            const previousSettings = this.initializationSettings[outputId]
-            const previousResult = await (this.initializationInProgress[outputId] || Promise.resolve(false)).catch(() => false)
-            if (this.initializationInProgress[outputId]) continue
-            if (previousSettings === settingsKey) return previousResult
+            const runningSettings = this.initializationSettings[outputId]
+            const runningResult = await running.catch(() => false)
+
+            // another request may have started meanwhile
+            running = this.initializationInProgress[outputId]
+            if (!running && runningSettings === settingsKey) return runningResult
         }
 
         const currentOutputDeviceIndex = this.playbackData[outputId]?.deviceIndex
