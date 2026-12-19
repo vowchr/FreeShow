@@ -1,0 +1,8 @@
+# Temporary (key/fill test builds only, not for upstream): ad-hoc signed macOS build without notarization
+extends: config/building/electron-builder.yaml
+
+mac:
+    identity: "-"
+    hardenedRuntime: false
+
+afterSign: null
