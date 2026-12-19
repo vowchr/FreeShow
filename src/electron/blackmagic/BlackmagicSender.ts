@@ -318,6 +318,8 @@ export class BlackmagicSender {
                                     const devices = BlackmagicManager.getDevices()
                                     const device = devices[deviceIndex]
                                     playbackOptions.isExternal = BlackmagicSender.resolveExternalKeying(device, keyOptions.external)
+                                    // the card's own keyer mixes straight alpha; premultiplied is only for an external switcher
+                                    if (!playbackOptions.isExternal) keyOptions = { ...keyOptions, premultiplied: false }
                                     console.log(`[BMD] ${outputId}: keying enabled (${playbackOptions.isExternal ? "external" : "internal"}, ${keyOptions.premultiplied ? "premultiplied" : "straight"} alpha)`)
                                 }
 

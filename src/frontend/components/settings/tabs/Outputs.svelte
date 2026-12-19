@@ -464,7 +464,10 @@
                     {#if canExternal && canInternal}
                         <MaterialDropdown label="settings.key_type" value={currentOutput.blackmagicData?.keyType || "external"} defaultValue="external" options={keyTypes} on:change={(e) => updateBlackmagicData(e.detail, "keyType")} />
                     {/if}
-                    <MaterialDropdown label="settings.alpha_type" value={currentOutput.blackmagicData?.alphaType || "straight"} defaultValue="straight" options={alphaTypes} on:change={(e) => updateBlackmagicData(e.detail, "alphaType")} />
+                    <!-- alpha type is for the switcher's keyer; the card's own (internal) keyer always gets straight alpha -->
+                    {#if canExternal && currentOutput.blackmagicData?.keyType !== "internal"}
+                        <MaterialDropdown label="settings.alpha_type" value={currentOutput.blackmagicData?.alphaType || "straight"} defaultValue="straight" options={alphaTypes} on:change={(e) => updateBlackmagicData(e.detail, "alphaType")} />
+                    {/if}
                 </InputRow>
             {/if}
         {/if}
